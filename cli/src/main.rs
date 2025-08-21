@@ -91,6 +91,15 @@ enum Command {
         /// Capture PyTorch operator modules in traces
         #[clap(long, action)]
         with_modules: bool,
+        /// Enable Kineto continuous flush
+        #[clap(long, action)]
+        continuous_flush: bool,
+        /// Thread pool size for Kineto continuous flush
+        #[clap(long, default_value_t = 1)]
+        thread_pool_size: u32,
+        /// Flush interval in iterations
+        #[clap(long, default_value_t = 1)]
+        flush_interval: u32,
     },
     /// Pause dcgm profiling. This enables running tools like Nsight compute and avoids conflicts.
     DcgmPause {
@@ -139,6 +148,9 @@ fn main() -> Result<()> {
             with_stacks,
             with_flops,
             with_modules,
+            continuous_flush,
+            thread_pool_size,
+            flush_interval,
         } => {
             let trigger_config = if iterations > 0 {
                 GpuTraceTriggerConfig::IterationBased {
@@ -157,6 +169,9 @@ fn main() -> Result<()> {
                 with_stacks,
                 with_flops,
                 with_modules,
+                continuous_flush,
+                thread_pool_size,
+                flush_interval,
             };
             let trace_config = GpuTraceConfig {
                 log_file,

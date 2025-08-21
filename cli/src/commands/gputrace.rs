@@ -55,6 +55,9 @@ pub struct GpuTraceOptions {
     pub with_stacks: bool,
     pub with_flops: bool,
     pub with_modules: bool,
+    pub continuous_flush: bool,
+    pub thread_pool_size: u32,
+    pub flush_interval: u32,
 }
 
 impl GpuTraceOptions {
@@ -65,12 +68,18 @@ PROFILE_REPORT_INPUT_SHAPES={}
 PROFILE_PROFILE_MEMORY={}
 PROFILE_WITH_STACK={}
 PROFILE_WITH_FLOPS={}
-PROFILE_WITH_MODULES={}"#,
+PROFILE_WITH_MODULES={}
+PROFILE_CONTINUOUS_FLUSH={}
+PROFILE_THREAD_POOL_SIZE={}
+PROFILE_FLUSH_INTERVAL={}"#,
             self.record_shapes,
             self.profile_memory,
             self.with_stacks,
             self.with_flops,
-            self.with_modules
+            self.with_modules,
+            self.continuous_flush,
+            self.thread_pool_size,
+            self.flush_interval
         )
     }
 }
@@ -132,12 +141,18 @@ pub fn run_gputrace(
         println!("Matched {} processes", processes.len());
         println!("Trace output files will be written to:");
 
-        for pid in processes {
-            let pid = pid.as_i64().unwrap();
-            println!(
-                "    {}",
-                config.log_file.replace(".json", &format!("_{}.json", pid))
-            );
+        if config.trace_options.continuous_flush {
+            for _ in processes {
+                println!("    {}", config.log_file);
+            }
+        } else {
+            for pid in processes {
+                let pid = pid.as_i64().unwrap();
+                println!(
+                    "    {}",
+                    config.log_file.replace(".json", &format!("_{}.json", pid))
+                );
+            }
         }
     }
 
@@ -180,6 +195,9 @@ ACTIVITIES_ITERATIONS=42"#
             with_stacks: true,
             with_flops: false,
             with_modules: true,
+            continuous_flush: true,
+            thread_pool_size: 1,
+            flush_interval: 1,
         };
         assert_eq!(
             test_trace_options.config(),
@@ -188,7 +206,10 @@ PROFILE_REPORT_INPUT_SHAPES=true
 PROFILE_PROFILE_MEMORY=false
 PROFILE_WITH_STACK=true
 PROFILE_WITH_FLOPS=false
-PROFILE_WITH_MODULES=true"#
+PROFILE_WITH_MODULES=true
+PROFILE_CONTINUOUS_FLUSH=true
+PROFILE_THREAD_POOL_SIZE=1
+PROFILE_FLUSH_INTERVAL=1"#
         );
 
         test_trace_options.profile_memory = true;
@@ -210,7 +231,10 @@ PROFILE_REPORT_INPUT_SHAPES=true
 PROFILE_PROFILE_MEMORY=true
 PROFILE_WITH_STACK=true
 PROFILE_WITH_FLOPS=false
-PROFILE_WITH_MODULES=true"#
+PROFILE_WITH_MODULES=true
+PROFILE_CONTINUOUS_FLUSH=true
+PROFILE_THREAD_POOL_SIZE=1
+PROFILE_FLUSH_INTERVAL=1"#
         );
     }
 }
